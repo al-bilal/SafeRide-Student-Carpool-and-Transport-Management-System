@@ -71,6 +71,8 @@ Environment variables, all optional (see `.env.example`; the file is not loaded 
 | `SAFERIDE_COOKIE_SECURE` | `false` (`true` in production) | Send the session cookie over HTTPS only |
 | `SAFERIDE_ENV` | development | `production` turns on the stricter server settings |
 | `SAFERIDE_TIMEZONE` | the computer's zone (`Asia/Karachi` in production) | Zone of ride times |
+| `SAFERIDE_TEMPORARY_STORAGE` | off | `true` lets Render run without a disk; records are lost on restart |
+| `SAFERIDE_SEED_PASSWORD` | none | Password of demo accounts; on temporary storage they are recreated at start-up |
 | `PORT` | `8000` | Port of the web server |
 | `SAFERIDE_API_URL` | `http://127.0.0.1:8000` | Where the Vite dev server forwards `/api` |
 

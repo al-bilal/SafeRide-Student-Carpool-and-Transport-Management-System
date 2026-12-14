@@ -49,10 +49,18 @@ def local_now() -> datetime:
     return datetime.now(local_timezone()).replace(tzinfo=None, microsecond=0)
 
 
+def temporary_storage_allowed() -> bool:
+    """Whether the operator accepts losing every record when the server restarts.
+
+    Free hosting plans have no disk, so this must be switched on deliberately.
+    """
+    return os.getenv("SAFERIDE_TEMPORARY_STORAGE", "").strip().lower() == "true"
+
+
 def data_directory() -> Path:
     """``SAFERIDE_DATA_DIR``, or the repository's ``data`` folder in development."""
     configured = os.getenv("SAFERIDE_DATA_DIR")
-    if not on_render():
+    if not on_render() or temporary_storage_allowed():
         return Path(configured) if configured else DEFAULT_DATA_DIR
     # Everything outside an attached disk is erased on each deploy or restart. The
     # disk's mount point already exists, so a missing folder means there is no disk.
@@ -76,6 +84,8 @@ class Settings:
     #: Send the session cookie only over HTTPS.
     cookie_secure: bool
     production: bool = False
+    #: Password of the demo accounts to recreate at start-up, only on temporary storage.
+    demo_password: str | None = None
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -89,4 +99,7 @@ class Settings:
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
             cookie_secure=secure.strip().lower() == "true",
             production=production,
+            demo_password=(
+                os.getenv("SAFERIDE_SEED_PASSWORD") or None if temporary_storage_allowed() else None
+            ),
         )

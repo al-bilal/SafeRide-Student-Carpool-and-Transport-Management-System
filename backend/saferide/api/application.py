@@ -28,6 +28,7 @@ from saferide.exceptions import (
     ValidationError,
     VehicleError,
 )
+from saferide.seed import seed
 
 logger = logging.getLogger("saferide")
 
@@ -78,6 +79,9 @@ def create_app(
         app.state.container.repos.storage.verify_writable()
         if frontend_dist and not (frontend_dist / "index.html").is_file():
             raise ConfigurationError(f"The web app has not been built: {frontend_dist}")
+    # Temporary storage starts empty after every restart, so put the demo data back.
+    if settings.demo_password and seed(settings.data_dir, password=settings.demo_password):
+        logger.info("Demo data created on temporary storage.")
 
     @app.middleware("http")
     async def protect(

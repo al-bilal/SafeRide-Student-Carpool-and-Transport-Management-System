@@ -152,40 +152,45 @@ docs/
 
 ## Deploying to Render
 
-SafeRide runs as **one Render Web Service**: FastAPI serves both `/api` and the built React app,
-so there is no separate frontend service, no API address to configure and no CORS to open.
-Records are JSON files on a **persistent disk**. The settings are in [`render.yaml`](render.yaml).
+SafeRide runs as **one free Render Web Service**: FastAPI serves both `/api` and the built React
+app, so there is no separate frontend service, no API address to configure and no CORS to open.
+The settings are in [`render.yaml`](render.yaml).
 
-**Cost.** A persistent disk needs a paid instance. The smallest web instance (512 MB) is about
-US$7 a month and a 1 GB disk about US$0.25 a month; check the
-[current prices](https://render.com/pricing). Do not use the free plan: it cannot have a disk, so
-every account and ride would be erased whenever the service restarted.
+> **Records are temporary.** A free service has no persistent disk. Every account, ride and
+> booking is erased when the service restarts, redeploys, or sleeps after 15 minutes without
+> visitors. Demo data is recreated at each start; anything you add yourself is not.
+
+Other [free-plan limits](https://render.com/docs/free): the first visit after a sleep takes about a
+minute, the processor is small so signing in is slow, there is no Shell, and Render may restart
+the service at any time.
 
 ### Steps in the Render Dashboard
 
-1. Sign in, add a payment method, and give Render's GitHub app access to your fork.
+1. Sign in and give Render's GitHub app access to your fork.
 2. Choose **New > Blueprint**, select this repository and the `main` branch.
-3. Review the plan (one web service named `saferide` with a 1 GB disk) and apply it.
-4. Wait for the first deploy to finish, then open the address Render shows for the service.
+3. When asked for `SAFERIDE_SEED_PASSWORD`, type a private password (8 or more characters with
+   letters and numbers). It becomes the password of the demo accounts.
+4. Apply, wait for the first deploy, then open the address Render shows for the service.
 5. Check `<your address>/api/health`. It should return `{"status":"ok"}`.
-6. Register two accounts (a driver and a passenger), publish a ride, request a seat, then use
-   **Manual Deploy > Restart service** and confirm the records are still there.
+6. Log in as `ali.raza@uol.edu.pk` with your password.
 
 Automatic deploys are off. To release a new version, merge it into `main` and choose
 **Manual Deploy > Deploy latest commit**.
 
-If you create the service by hand (**New > Web Service**) instead of from the Blueprint, use the
-values below and add the disk on the **Disks** page.
+**Before a presentation:** open the site a few minutes early and keep the tab in use. A sleep in
+the middle would sign everyone out and undo what you showed.
+
+If you create the service by hand (**New > Web Service**), use these values.
 
 | Setting | Value |
 | --- | --- |
 | Runtime | Python 3 (version from `.python-version`) |
+| Instance type | Free |
 | Branch | `main` |
 | Root directory | leave empty |
 | Build command | `pip install -c backend/constraints.txt -e ./backend && npm --prefix frontend ci --include=dev && npm --prefix frontend run build` |
 | Start command | `python -m saferide.main --host 0.0.0.0 --port $PORT` |
 | Health check path | `/api/health` |
-| Disk | mount path `/var/data`, 1 GB |
 
 Keep `-e` in the build command: the server finds the built web app relative to the source code.
 
@@ -194,41 +199,40 @@ Keep `-e` in the build command: the server finds the built web app relative to t
 | Variable | Value | Purpose |
 | --- | --- | --- |
 | `SAFERIDE_ENV` | `production` | Secure cookies, HTTPS and content security headers, no CORS |
-| `SAFERIDE_DATA_DIR` | `/var/data` | Where the JSON files live; must equal the disk mount path |
+| `SAFERIDE_TEMPORARY_STORAGE` | `true` | Allow running without a disk |
+| `SAFERIDE_DATA_DIR` | `/tmp/saferide-data` | Where the JSON files live |
+| `SAFERIDE_SEED_PASSWORD` | your own | Recreate demo accounts at start-up; the published password is refused |
 | `SAFERIDE_TIMEZONE` | `Asia/Karachi` | Ride times are local; Render servers run on UTC |
 | `NODE_VERSION` | `24.18.1` | Node.js used to build the web app |
 
-No secret key or database address is needed. Render sets `PORT` and `RENDER` itself. On Render the
-server **refuses to start** without a disk folder outside the application, instead of saving
-records somewhere that will be erased.
+No secret key or database address is needed. Render sets `PORT` and `RENDER` itself.
 
-### Data on the server
+### Keeping records permanently
 
-- The disk is only attached to the running service, not to builds, so never seed or migrate data
-  in the build command.
-- To add demo accounts for a presentation, open the service's **Shell** and run the line below
-  with a password of your own. The published demo password is refused on a public server.
+This needs a paid instance. In `render.yaml` set `plan: 0.5c-512mb`, add the disk below, set
+`SAFERIDE_DATA_DIR` to `/var/data`, and delete `SAFERIDE_TEMPORARY_STORAGE` and
+`SAFERIDE_SEED_PASSWORD`. Without the temporary-storage switch the server refuses to start on
+Render unless that disk folder exists.
 
-  ```bash
-  SAFERIDE_SEED_PASSWORD='choose-a-private-one-1' python -m saferide.seed
-  ```
-
-- The command-line application works there too: `python -m saferide.cli`.
-- Render takes a daily disk snapshot and keeps it for seven days. Restoring replaces the whole disk.
-- Anyone who knows the address can register. University emails are not verified.
+```yaml
+    disk:
+      name: saferide-data
+      mountPath: /var/data
+      sizeGB: 1
+```
 
 ### Troubleshooting a deploy
 
 | Symptom | Cause and fix |
 | --- | --- |
-| Log says "No persistent storage" | No disk, or `SAFERIDE_DATA_DIR` differs from its mount path |
+| Log says "No persistent storage" | `SAFERIDE_TEMPORARY_STORAGE` is not `true` |
+| Demo login is rejected | Set `SAFERIDE_SEED_PASSWORD` in the service's **Environment** page |
+| Log says "Choose a private password" or the password is too weak | Pick another password |
 | Log says "The web app has not been built" | Use the full build command, then deploy again |
 | `npm: command not found` or Vite fails to run | Check the runtime is Python 3 and `NODE_VERSION` is set |
 | Health check fails, service never goes live | Read the service log; the start command must use `$PORT` and `0.0.0.0` |
-| Records vanish after a deploy | The data folder is not on the disk; check mount path and variable |
+| Accounts or rides have disappeared | Expected on the free plan |
 | Logged out immediately on your own computer | `SAFERIDE_ENV=production` needs HTTPS; unset it locally |
-| "... is damaged and was left unchanged" | Restore a disk snapshot, or move that file aside in the Shell |
-| Brief outage during a deploy | Expected: a service with a disk cannot deploy without a restart |
 
 ## Testing
 

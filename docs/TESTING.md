@@ -5,6 +5,7 @@
 | Level | Tool | What it covers |
 | --- | --- | --- |
 | Python unit and service | pytest | Domain rules, services, storage, concurrency, seed, showcase |
+| Deployment | pytest | Production settings, storage safety, restarts, headers, health check |
 | API | pytest with FastAPI `TestClient` | Flows, status codes, roles, privacy, CSRF, static serving |
 | CLI | pytest with scripted input | Driver and passenger sessions through the real menus |
 | Components | Vitest, React Testing Library | Forms, validation, auth state, roles, loading and error states |
@@ -21,7 +22,7 @@ Recorded on 14 December 2026 on Windows 11 with Python 3.12.0 and Node.js 24.18.
 
 | Check | Result |
 | --- | --- |
-| `pytest` | 95 passed |
+| `pytest` | 110 passed |
 | Python statement coverage | 95% |
 | `ruff check`, `ruff format --check` | passed |
 | `mypy` (strict) | no issues in 45 source files |
@@ -30,6 +31,20 @@ Recorded on 14 December 2026 on Windows 11 with Python 3.12.0 and Node.js 24.18.
 | `npm run build` | succeeded |
 | Playwright | 9 passed (3 scenarios × 3 widths); 18 of 18 when repeated twice |
 | `npm audit` | 0 vulnerabilities |
+
+### Production rehearsal
+
+The `render.yaml` build and start commands were run on Linux in Docker (Python 3.12, Node.js
+24.18.1) with a volume at `/var/data` and Render's environment variables. This is a rehearsal,
+not a Render deployment.
+
+| Check | Result |
+| --- | --- |
+| Start without a disk | refused with a clear message |
+| Browser workflows against the container | 9 passed |
+| Records after a restart and after replacing the container | byte-for-byte unchanged |
+| Content Security Policy violations on 19 pages | none |
+| Demo seed with the published password | refused |
 
 The only warning seen is a deprecation notice from Starlette's test client about `httpx`; it
 does not affect the application.
@@ -41,6 +56,7 @@ does not affect the application.
 | Component test | Login could leave the app showing the signed-out state | Keep the session query when clearing cached data |
 | Browser test | A success message (and redirect) was lost if the clicked button disappeared | Do not delay mutation callbacks until refetching finishes |
 | Browser test | Password change raced its own redirect | Let the route guard redirect |
+| Production rehearsal | Form validation probed `eval`, which the security policy blocks | Turn off Zod's compiled mode |
 | Visual review | Large prices and times had gaps around `.` and `:` | No fixed-width digits on display figures |
 | Visual review | Search results highlighted "Dashboard" | Map those pages to "Find rides" |
 | Visual review | A booked ride showed the price of an extra seat | Show the passenger's own share |
@@ -51,7 +67,8 @@ does not affect the application.
 - Screen readers. Labels, focus styles and keyboard-operable components are in place, but no
   accessibility audit was done.
 - Load or performance testing.
-- Linux and macOS.
+- macOS, and Linux apart from the production rehearsal.
+- A live Render deployment.
 
 ## Running the tests
 

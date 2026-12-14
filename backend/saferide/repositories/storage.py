@@ -45,6 +45,16 @@ class JSONStorage:
         self._cache: dict[str, list[Record]] = {}
         self._dirty: set[str] = set()
 
+    def is_writable(self) -> bool:
+        """Whether records could be saved now. Cheap enough for frequent health checks."""
+        return self.data_dir.is_dir() and os.access(self.data_dir, os.W_OK | os.X_OK)
+
+    def verify_writable(self) -> None:
+        """Create and delete a real file, so a bad disk stops start-up, not a user."""
+        probe = self.data_dir / ".write-check"
+        self._replace(probe, "ok")
+        probe.unlink()
+
     def path_for(self, collection: str) -> Path:
         return self.data_dir / f"{collection}.json"
 
@@ -144,6 +154,17 @@ class JSONStorage:
         journal.unlink()
 
     @staticmethod
+    def _sync_directory(directory: Path) -> None:
+        """Make the rename itself durable. Only POSIX systems can flush a directory."""
+        if os.name != "posix":
+            return
+        descriptor = os.open(directory, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+    @staticmethod
     def _replace(path: Path, text: str) -> None:
         """Write to a temporary file, flush it to disk, then atomically swap it in."""
         temporary: str | None = None
@@ -156,6 +177,7 @@ class JSONStorage:
             for attempt in range(5):
                 try:
                     os.replace(temporary, path)
+                    JSONStorage._sync_directory(path.parent)
                     return
                 except PermissionError:
                     # Windows: a virus scanner or editor may hold the file briefly.

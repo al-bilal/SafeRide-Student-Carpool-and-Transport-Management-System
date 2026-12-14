@@ -218,7 +218,11 @@ def cancel_booking(booking_id: str, user: CurrentUser, container: Container) -> 
 
 # -- dashboard, expenses, notifications -------------------------------------------
 @general.get("/health")
-def health() -> dict[str, str]:
+def health(response: Response, container: Container) -> dict[str, str]:
+    """For the host's health check: fails if records can no longer be saved."""
+    if not container.repos.storage.is_writable():
+        response.status_code = 503
+        return {"status": "unavailable"}
     return {"status": "ok"}
 
 

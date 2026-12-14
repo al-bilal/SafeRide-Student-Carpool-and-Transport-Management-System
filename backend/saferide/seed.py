@@ -8,12 +8,14 @@ does nothing if any demo account already exists: existing data is never overwrit
 from __future__ import annotations
 
 import argparse
+import os
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 from saferide.app import SafeRideApp
+from saferide.config import is_production
 from saferide.domain import Booking, Ride, Role, User, VehicleType
-from saferide.exceptions import SafeRideError
+from saferide.exceptions import ConfigurationError, SafeRideError
 from saferide.services.base import Clock, system_clock
 from saferide.services.security import PasswordHasher
 
@@ -49,8 +51,19 @@ def seed(
     *,
     clock: Clock = system_clock,
     hasher: PasswordHasher | None = None,
+    password: str | None = None,
 ) -> bool:
-    """Create the demo data. Returns ``False`` if demo accounts are already present."""
+    """Create the demo data. Returns ``False`` if demo accounts are already present.
+
+    A production server needs its own ``password``: the default is public.
+    """
+    password = password or DEMO_PASSWORD
+    if is_production() and password == DEMO_PASSWORD:
+        raise ConfigurationError(
+            "Choose a private password for demo accounts on a public server: set "
+            "SAFERIDE_SEED_PASSWORD."
+        )
+    PasswordHasher.check_strength(password)
     now = clock()
     today = now.date()
     moving = _SeedClock(now)
@@ -68,7 +81,7 @@ def seed(
                 email=email,
                 student_id=student_id,
                 phone=phone,
-                password=DEMO_PASSWORD,
+                password=password,
             )
             for key, (role, name, email, student_id, phone) in DEMO_ACCOUNTS.items()
         }
@@ -193,14 +206,16 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Add SafeRide demonstration data.")
     parser.add_argument("--data-dir", type=Path, help="JSON data directory")
     args = parser.parse_args(argv)
+    password = os.getenv("SAFERIDE_SEED_PASSWORD")
     try:
-        created = seed(args.data_dir)
+        created = seed(args.data_dir, password=password)
     except SafeRideError as error:
         raise SystemExit(f"Demo data was not created: {error.message}") from None
     if not created:
         print("Demo accounts already exist. Nothing was changed.")
         return
-    print("Demo data created. Every account uses the password", DEMO_PASSWORD)
+    shown = "set in SAFERIDE_SEED_PASSWORD" if password else DEMO_PASSWORD
+    print("Demo data created. Every account uses the password", shown)
     for role, name, email, *_ in DEMO_ACCOUNTS.values():
         print(f"  {role.value:<10} {name:<12} {email}")
 

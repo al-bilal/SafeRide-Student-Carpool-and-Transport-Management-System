@@ -19,6 +19,7 @@ from saferide.exceptions import (
     AuthenticationError,
     AuthorizationError,
     BookingError,
+    ConfigurationError,
     DuplicateError,
     NotFoundError,
     RideError,
@@ -41,6 +42,12 @@ STATUS_CODES: dict[type[SafeRideError], int] = {
     BookingError: 409,
     StorageError: 500,
 }
+#: Sent with the web pages in production. Inline styles are needed by the dialog library.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; img-src 'self' data:; font-src 'self' data:; "
+    "style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
 UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
 
@@ -67,6 +74,10 @@ def create_app(
     )
     app.state.settings = settings
     app.state.container = container or SafeRideApp(settings.data_dir)
+    if settings.production:
+        app.state.container.repos.storage.verify_writable()
+        if frontend_dist and not (frontend_dist / "index.html").is_file():
+            raise ConfigurationError(f"The web app has not been built: {frontend_dist}")
 
     @app.middleware("http")
     async def protect(
@@ -86,8 +97,14 @@ def create_app(
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "same-origin"
-        if request.url.path.startswith("/api/"):
+        is_api = request.url.path.startswith("/api/")
+        if is_api:
             response.headers["Cache-Control"] = "no-store"
+        if settings.production:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
+            # Not on the API: the interactive docs load their scripts from a CDN.
+            if not is_api:
+                response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
         return response
 
     app.add_middleware(
@@ -114,6 +131,11 @@ def create_app(
         field = str(first["loc"][-1]) if first.get("loc") else None
         label = (field or "request").replace("_", " ")
         return error_response(422, "validation_error", f"Check the {label}: {first['msg']}.", field)
+
+    @app.exception_handler(Exception)
+    async def unexpected_error(_: Request, error: Exception) -> JSONResponse:
+        # The server logs the traceback; the caller learns nothing about internals.
+        return error_response(500, "server_error", "Something went wrong. Please try again.")
 
     for router in ROUTERS:
         app.include_router(router, prefix="/api")

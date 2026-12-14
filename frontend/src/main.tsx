@@ -1,3 +1,4 @@
+import './lib/zod-config'
 import '@fontsource-variable/schibsted-grotesk'
 import '@fontsource-variable/source-sans-3'
 import './styles/index.css'

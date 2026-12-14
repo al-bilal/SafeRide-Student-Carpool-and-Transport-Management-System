@@ -45,7 +45,7 @@ In `/api/docs`, send that header to call protected endpoints.
 | `GET /expenses` | signed in | Fuel splits and totals |
 | `GET /notifications`, `POST /notifications/read` | signed in | Activity feed |
 | `GET /meta` | anyone | Locations and limits |
-| `GET /health` | anyone | Liveness check |
+| `GET /health` | anyone | Health check; `503` if records cannot be saved |
 
 ## Examples
 

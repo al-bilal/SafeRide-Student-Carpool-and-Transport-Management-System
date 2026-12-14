@@ -68,12 +68,17 @@ Environment variables, all optional (see `.env.example`; the file is not loaded 
 | --- | --- | --- |
 | `SAFERIDE_DATA_DIR` | `<repository>/data` | Where the JSON files live |
 | `SAFERIDE_CORS_ORIGINS` | the Vite dev addresses | Allowed browser origins |
-| `SAFERIDE_COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
+| `SAFERIDE_COOKIE_SECURE` | `false` (`true` in production) | Send the session cookie over HTTPS only |
+| `SAFERIDE_ENV` | development | `production` turns on the stricter server settings |
+| `SAFERIDE_TIMEZONE` | the computer's zone (`Asia/Karachi` in production) | Zone of ride times |
+| `PORT` | `8000` | Port of the web server |
 | `SAFERIDE_API_URL` | `http://127.0.0.1:8000` | Where the Vite dev server forwards `/api` |
 
 ```powershell
 $env:SAFERIDE_DATA_DIR = "D:\saferide-data"
 ```
+
+For a public server see [Deploying to Render](../README.md#deploying-to-render).
 
 ## Troubleshooting
 

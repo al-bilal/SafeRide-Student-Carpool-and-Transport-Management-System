@@ -1,0 +1,32 @@
+# Render Blueprint: one web service that serves the API and the built web app.
+# Setup steps: README.md, "Deploying to Render". No secrets belong in this file.
+#
+# This is a PAID service on purpose. SafeRide stores its records in JSON files, and
+# only a persistent disk keeps files across deploys and restarts. Render offers disks
+# on paid instance types only, so do not change the plan to "free".
+
+services:
+  - type: web
+    name: saferide
+    runtime: python
+    plan: 0.5c-512mb
+    region: singapore # cannot be changed after creation
+    branch: main
+    buildCommand: pip install -c backend/constraints.txt -e ./backend && npm --prefix frontend ci --include=dev && npm --prefix frontend run build
+    startCommand: python -m saferide.main --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off" # deploy by hand from the dashboard
+    # A service with a disk runs as a single instance and pauses briefly on each deploy.
+    disk:
+      name: saferide-data
+      mountPath: /var/data
+      sizeGB: 1 # can be increased later, never decreased
+    envVars:
+      - key: SAFERIDE_ENV
+        value: production
+      - key: SAFERIDE_DATA_DIR
+        value: /var/data # must match disk.mountPath
+      - key: SAFERIDE_TIMEZONE
+        value: Asia/Karachi # ride times are Lahore wall-clock time
+      - key: NODE_VERSION
+        value: "24.18.1"

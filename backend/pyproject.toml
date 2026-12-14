@@ -12,6 +12,7 @@ dependencies = [
     "uvicorn>=0.30",
     "pydantic>=2.8",
     "filelock>=3.15",
+    "tzdata>=2024.1",
 ]
 
 [project.optional-dependencies]

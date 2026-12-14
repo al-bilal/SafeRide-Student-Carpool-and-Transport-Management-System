@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import os
 
 import uvicorn
 
 from saferide.api import create_app
+from saferide.config import is_production
 
 
 def __getattr__(name: str) -> object:
@@ -18,8 +20,9 @@ def __getattr__(name: str) -> object:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Run the SafeRide web server.")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8000)
+    # Hosts such as Render pass the port in PORT and need every interface.
+    parser.add_argument("--host", default="0.0.0.0" if is_production() else "127.0.0.1")
+    parser.add_argument("--port", type=int, default=int(os.getenv("PORT") or 8000))
     parser.add_argument("--reload", action="store_true", help="restart on code changes")
     args = parser.parse_args(argv)
     uvicorn.run(
@@ -28,6 +31,8 @@ def main(argv: list[str] | None = None) -> None:
         host=args.host,
         port=args.port,
         reload=args.reload,
+        # One process: the failed-login limit is held in memory.
+        workers=1,
     )
 
 

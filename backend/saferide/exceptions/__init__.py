@@ -67,6 +67,12 @@ class BookingError(SafeRideError):
     code = "booking_error"
 
 
+class ConfigurationError(SafeRideError):
+    """The program has been set up in a way that would not work or would lose data."""
+
+    code = "configuration_error"
+
+
 class StorageError(SafeRideError):
     """Persistent data cannot be read or written safely."""
 

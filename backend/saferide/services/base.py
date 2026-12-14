@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
+from saferide.config import local_now
 from saferide.domain import User
 from saferide.exceptions import AuthorizationError
 from saferide.repositories import (
@@ -23,7 +24,7 @@ Clock = Callable[[], datetime]
 
 def system_clock() -> datetime:
     """Local wall-clock time. Tests and demo seeding inject their own clock."""
-    return datetime.now().replace(microsecond=0)
+    return local_now()
 
 
 @dataclass(frozen=True)

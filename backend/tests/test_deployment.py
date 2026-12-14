@@ -20,6 +20,8 @@ VARIABLES = (
     "SAFERIDE_CORS_ORIGINS",
     "SAFERIDE_COOKIE_SECURE",
     "SAFERIDE_TIMEZONE",
+    "SAFERIDE_TEMPORARY_STORAGE",
+    "SAFERIDE_SEED_PASSWORD",
 )
 DRIVER = {
     "role": "driver",
@@ -179,3 +181,31 @@ def test_server_binds_where_the_host_expects(
     monkeypatch.setattr(main.uvicorn, "run", lambda _, **options: started.update(options))
     main.main([])
     assert (started["host"], started["port"], started["workers"]) == (host, 10000, 1)
+
+
+def test_free_plan_recreates_demo_data_after_data_is_lost(
+    production: Path, dist: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SAFERIDE_TEMPORARY_STORAGE", "true")
+    monkeypatch.setenv("SAFERIDE_DATA_DIR", str(production / "not-created-yet"))
+    monkeypatch.setenv("SAFERIDE_SEED_PASSWORD", "PrivatePass2026")
+    login = {"email": "ali.raza@uol.edu.pk", "password": "PrivatePass2026"}
+
+    client = client_for(dist)
+    assert client.post("/api/auth/token", json=login).status_code == 200
+    users = production / "not-created-yet" / "users.json"
+    before = users.read_text(encoding="utf-8")
+    client_for(dist)  # a restart that kept the files changes nothing
+    assert users.read_text(encoding="utf-8") == before
+
+    for path in users.parent.iterdir():
+        path.unlink()
+    assert client_for(dist).post("/api/auth/token", json=login).status_code == 200
+
+
+def test_durable_storage_is_never_seeded_automatically(
+    production: Path, dist: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SAFERIDE_SEED_PASSWORD", "PrivatePass2026")
+    client_for(dist)
+    assert not (production / "users.json").exists()

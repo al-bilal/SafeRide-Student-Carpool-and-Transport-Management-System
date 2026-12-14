@@ -7,7 +7,7 @@ from typing import ClassVar
 from saferide.domain.base import Entity
 from saferide.exceptions import NotFoundError, SafeRideError, StorageError
 from saferide.repositories.base import Repository
-from saferide.repositories.storage import JSONStorage
+from saferide.repositories.storage import Storage
 
 
 class JsonRepository[T: Entity](Repository[T]):
@@ -17,7 +17,7 @@ class JsonRepository[T: Entity](Repository[T]):
     label: ClassVar[str]
     entity_class: type[T]
 
-    def __init__(self, storage: JSONStorage) -> None:
+    def __init__(self, storage: Storage) -> None:
         self._storage = storage
 
     def list_all(self) -> list[T]:

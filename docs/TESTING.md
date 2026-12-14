@@ -5,6 +5,7 @@
 | Level | Tool | What it covers |
 | --- | --- | --- |
 | Python unit and service | pytest | Domain rules, services, storage, concurrency, seed, showcase |
+| Database storage | pytest with an embedded PostgreSQL server | Persistence, concurrency, reconnection, Vercel start-up |
 | Deployment | pytest | Production settings, storage safety, restarts, headers, health check |
 | API | pytest with FastAPI `TestClient` | Flows, status codes, roles, privacy, CSRF, static serving |
 | CLI | pytest with scripted input | Driver and passenger sessions through the real menus |
@@ -22,7 +23,7 @@ Recorded on 14 December 2026 on Windows 11 with Python 3.12.0 and Node.js 24.18.
 
 | Check | Result |
 | --- | --- |
-| `pytest` | 110 passed |
+| `pytest` | 120 passed |
 | Python statement coverage | 95% |
 | `ruff check`, `ruff format --check` | passed |
 | `mypy` (strict) | no issues in 45 source files |
@@ -46,6 +47,22 @@ not a Render deployment.
 | Content Security Policy violations on 19 pages | none |
 | Demo seed with the published password | refused |
 
+### Vercel rehearsal
+
+`vercel build` was run on Linux in Docker. The resulting Python function, with only its bundled
+dependencies, was served beside the built web app against a PostgreSQL 16 container. A small
+script stood in for Vercel's router, so this does not prove the routing on Vercel itself.
+
+| Check | Result |
+| --- | --- |
+| `vercel build` | succeeded |
+| Browser workflows | 9 passed |
+| Records after restarting the app and the database | unchanged |
+| Content Security Policy violations on 19 pages | none |
+
+The database tests need the extra `pip install -e ".[dev,postgres-tests]"`; without it they are
+skipped.
+
 The only warning seen is a deprecation notice from Starlette's test client about `httpx`; it
 does not affect the application.
 
@@ -68,7 +85,7 @@ does not affect the application.
   accessibility audit was done.
 - Load or performance testing.
 - macOS, and Linux apart from the production rehearsal.
-- A live Render deployment.
+- A live Vercel or Render deployment, or Neon itself.
 
 ## Running the tests
 

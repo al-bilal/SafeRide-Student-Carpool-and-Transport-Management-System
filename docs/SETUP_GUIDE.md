@@ -73,6 +73,7 @@ Environment variables, all optional (see `.env.example`; the file is not loaded 
 | `SAFERIDE_TIMEZONE` | the computer's zone (`Asia/Karachi` in production) | Zone of ride times |
 | `SAFERIDE_TEMPORARY_STORAGE` | off | `true` lets Render run without a disk; records are lost on restart |
 | `SAFERIDE_SEED_PASSWORD` | none | Password of demo accounts; on temporary storage they are recreated at start-up |
+| `SAFERIDE_DATABASE_URL` | none | Keep records in PostgreSQL instead of files. `DATABASE_URL` is read only in production |
 | `PORT` | `8000` | Port of the web server |
 | `SAFERIDE_API_URL` | `http://127.0.0.1:8000` | Where the Vite dev server forwards `/api` |
 
@@ -80,7 +81,8 @@ Environment variables, all optional (see `.env.example`; the file is not loaded 
 $env:SAFERIDE_DATA_DIR = "D:\saferide-data"
 ```
 
-For a public server see [Deploying to Render](../README.md#deploying-to-render).
+For a public server see [Deploying to Vercel](../README.md#deploying-to-vercel-with-neon) or
+[Deploying to Render](DEPLOY_RENDER.md).
 
 ## Troubleshooting
 

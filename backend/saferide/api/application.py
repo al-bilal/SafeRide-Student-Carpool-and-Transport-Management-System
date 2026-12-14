@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from saferide import __version__
 from saferide.api.routes import ROUTERS
-from saferide.app import SafeRideApp
+from saferide.app import SafeRideApp, open_storage
 from saferide.config import Settings
 from saferide.exceptions import (
     AuthenticationError,
@@ -28,7 +28,7 @@ from saferide.exceptions import (
     ValidationError,
     VehicleError,
 )
-from saferide.seed import seed
+from saferide.seed import has_demo_accounts, seed
 
 logger = logging.getLogger("saferide")
 
@@ -74,14 +74,16 @@ def create_app(
         openapi_url="/api/openapi.json",
     )
     app.state.settings = settings
-    app.state.container = container or SafeRideApp(settings.data_dir)
+    app.state.container = container or SafeRideApp(storage=open_storage(settings))
     if settings.production:
         app.state.container.repos.storage.verify_writable()
         if frontend_dist and not (frontend_dist / "index.html").is_file():
             raise ConfigurationError(f"The web app has not been built: {frontend_dist}")
-    # Temporary storage starts empty after every restart, so put the demo data back.
-    if settings.demo_password and seed(settings.data_dir, password=settings.demo_password):
-        logger.info("Demo data created on temporary storage.")
+    # A new database, or temporary storage after a restart, has no demo data yet.
+    repos = app.state.container.repos
+    missing = settings.demo_password and not has_demo_accounts(repos)
+    if missing and seed(storage=repos.storage, password=settings.demo_password):
+        logger.info("Demo data created.")
 
     @app.middleware("http")
     async def protect(

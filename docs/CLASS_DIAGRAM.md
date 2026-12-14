@@ -103,11 +103,14 @@ classDiagram
         +remove(id)
     }
     class JsonRepository~T~
-    class JSONStorage {
+    class Storage {
+        <<abstract>>
         +transaction()
         +read(collection)
         +write(collection, records)
     }
+    Storage <|-- JSONStorage
+    Storage <|-- PostgresStorage
     Repository <|-- JsonRepository
     JsonRepository <|-- UserRepository
     JsonRepository <|-- VehicleRepository
@@ -115,7 +118,7 @@ classDiagram
     JsonRepository <|-- BookingRepository
     JsonRepository <|-- ActivityRepository
     JsonRepository <|-- SessionRepository
-    JsonRepository o-- JSONStorage
+    JsonRepository o-- Storage
 
     class Service
     Service <|-- AuthenticationService
@@ -131,7 +134,7 @@ classDiagram
     BookingService o-- ExpenseService
     RideService o-- ExpenseService
     SafeRideApp *-- Service
-    SafeRideApp *-- JSONStorage
+    SafeRideApp *-- Storage
 
     class SafeRideError
     SafeRideError <|-- ValidationError

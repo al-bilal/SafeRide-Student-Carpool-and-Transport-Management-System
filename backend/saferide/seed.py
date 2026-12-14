@@ -16,7 +16,8 @@ from saferide.app import SafeRideApp
 from saferide.config import is_production
 from saferide.domain import Booking, Ride, Role, User, VehicleType
 from saferide.exceptions import ConfigurationError, SafeRideError
-from saferide.services.base import Clock, system_clock
+from saferide.repositories import Storage
+from saferide.services.base import Clock, Repositories, system_clock
 from saferide.services.security import PasswordHasher
 
 DEMO_PASSWORD = "SafeRide123"
@@ -46,9 +47,14 @@ class _SeedClock:
         return self.current
 
 
+def has_demo_accounts(repos: Repositories) -> bool:
+    return any(repos.users.find_by_email(account[2]) for account in DEMO_ACCOUNTS.values())
+
+
 def seed(
     data_dir: Path | str | None = None,
     *,
+    storage: Storage | None = None,
     clock: Clock = system_clock,
     hasher: PasswordHasher | None = None,
     password: str | None = None,
@@ -67,10 +73,10 @@ def seed(
     now = clock()
     today = now.date()
     moving = _SeedClock(now)
-    app = SafeRideApp(data_dir, clock=moving, hasher=hasher)
+    app = SafeRideApp(data_dir, storage=storage, clock=moving, hasher=hasher)
 
     with app.repos.storage.transaction():
-        if any(app.repos.users.find_by_email(a[2]) for a in DEMO_ACCOUNTS.values()):
+        if has_demo_accounts(app.repos):
             return False
 
         moving.current = datetime.combine(today - timedelta(days=12), time(9, 0))

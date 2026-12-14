@@ -12,9 +12,9 @@ from saferide.exceptions import AuthorizationError
 from saferide.repositories import (
     ActivityRepository,
     BookingRepository,
-    JSONStorage,
     RideRepository,
     SessionRepository,
+    Storage,
     UserRepository,
     VehicleRepository,
 )
@@ -31,7 +31,7 @@ def system_clock() -> datetime:
 class Repositories:
     """Composition of every repository over one shared storage."""
 
-    storage: JSONStorage
+    storage: Storage
     users: UserRepository
     vehicles: VehicleRepository
     rides: RideRepository
@@ -40,7 +40,7 @@ class Repositories:
     sessions: SessionRepository
 
     @classmethod
-    def over(cls, storage: JSONStorage) -> Repositories:
+    def over(cls, storage: Storage) -> Repositories:
         return cls(
             storage=storage,
             users=UserRepository(storage),

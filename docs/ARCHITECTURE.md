@@ -10,14 +10,15 @@ flowchart TD
     Services --> Domain[domain: entities and rules]
     Services --> Repos[repositories]
     Repos --> Domain
-    Repos --> Storage[JSONStorage]
-    Storage --> Files[(data/*.json)]
+    Repos --> Storage[Storage]
+    Storage --> Files[(JSONStorage: data/*.json)]
+    Storage --> Database[(PostgresStorage: Neon)]
 ```
 
 | Package | Responsibility | Depends on |
 | --- | --- | --- |
 | `saferide/domain` | Entities, value objects, invariants. No I/O. | `exceptions` |
-| `saferide/repositories` | Turning entities into records and back; transactions. | `domain` |
+| `saferide/repositories` | Turning entities into records and back; transactions; the two stores. | `domain` |
 | `saferide/services` | Use cases, authorisation, cross-entity rules. | `domain`, `repositories` |
 | `saferide/api` | HTTP routing, schemas, sessions, error mapping. | `services` |
 | `saferide/cli` | Menus, input parsing, text output. | `services` |

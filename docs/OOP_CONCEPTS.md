@@ -61,7 +61,10 @@ only what differs.
 ## Composition and relationships
 
 - `SafeRideApp.__init__` (`app.py`) composes the whole program from smaller objects.
-- `Repositories` (`services/base.py`) holds one of each repository over a shared `JSONStorage`.
+- `Repositories` (`services/base.py`) holds one of each repository over a shared `Storage`.
+- **Abstraction and polymorphism in persistence:** the abstract `Storage.transaction`
+  (`repositories/storage.py`) fixes the steps, and `JSONStorage` and `PostgresStorage`
+  (`repositories/postgres.py`) fill them in. Services cannot tell which one they use.
 - `ExpenseCalculator` *has a* `SplitStrategy`; it does not inherit from one.
 - A `Ride` belongs to a `Driver` and a `Vehicle`, and has `Booking`s, each from a `Passenger`.
   These links are stored as identifiers and joined into `RideView` and `BookingView`

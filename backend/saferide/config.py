@@ -7,7 +7,7 @@ or any Render service) gets stricter defaults and refuses to run on temporary st
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -26,8 +26,15 @@ def on_render() -> bool:
     return os.getenv("RENDER", "").lower() == "true"
 
 
+def on_vercel() -> bool:
+    """Vercel sets ``VERCEL=1``. Its functions keep no files."""
+    return os.getenv("VERCEL") == "1"
+
+
 def is_production() -> bool:
-    return on_render() or os.getenv("SAFERIDE_ENV", "").strip().lower() == "production"
+    return (
+        on_render() or on_vercel() or os.getenv("SAFERIDE_ENV", "").strip().lower() == "production"
+    )
 
 
 def local_timezone() -> ZoneInfo | None:
@@ -57,6 +64,16 @@ def temporary_storage_allowed() -> bool:
     return os.getenv("SAFERIDE_TEMPORARY_STORAGE", "").strip().lower() == "true"
 
 
+def database_url() -> str | None:
+    """Where to keep records in PostgreSQL, if anywhere.
+
+    Hosts provide ``DATABASE_URL``. It is ignored in development, so that a value left
+    over from another project is never written to by accident.
+    """
+    hosted = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL")
+    return os.getenv("SAFERIDE_DATABASE_URL") or (hosted if is_production() else None) or None
+
+
 def data_directory() -> Path:
     """``SAFERIDE_DATA_DIR``, or the repository's ``data`` folder in development."""
     configured = os.getenv("SAFERIDE_DATA_DIR")
@@ -84,7 +101,9 @@ class Settings:
     #: Send the session cookie only over HTTPS.
     cookie_secure: bool
     production: bool = False
-    #: Password of the demo accounts to recreate at start-up, only on temporary storage.
+    #: PostgreSQL connection string; records are JSON files when this is ``None``.
+    database_url: str | None = field(default=None, repr=False)
+    #: Password of the demo accounts to create at start-up, on a database or temporary storage.
     demo_password: str | None = None
 
     @classmethod
@@ -94,12 +113,20 @@ class Settings:
         origins = os.getenv("SAFERIDE_CORS_ORIGINS", "" if production else DEVELOPMENT_ORIGINS)
         secure = os.getenv("SAFERIDE_COOKIE_SECURE", "true" if production else "false")
         local_timezone()  # fail at start-up, not on the first request
+        database = database_url()
+        if on_vercel() and not database:
+            raise ConfigurationError(
+                "Vercel keeps no files. Connect a Neon database so that DATABASE_URL is set."
+            )
         return cls(
-            data_dir=data_directory(),
+            data_dir=DEFAULT_DATA_DIR if database else data_directory(),
+            database_url=database,
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
             cookie_secure=secure.strip().lower() == "true",
             production=production,
             demo_password=(
-                os.getenv("SAFERIDE_SEED_PASSWORD") or None if temporary_storage_allowed() else None
+                os.getenv("SAFERIDE_SEED_PASSWORD") or None
+                if temporary_storage_allowed() or database
+                else None
             ),
         )

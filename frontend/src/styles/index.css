@@ -1,0 +1,86 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #0b1f33;
+  --color-navy: #0b1f33;
+  --color-navy-700: #163a5c;
+  --color-teal: #0f766e;
+  --color-teal-dark: #0b5a54;
+  --color-teal-soft: #e3f1ee;
+  --color-mint: #5eead4;
+  --color-paper: #f6f5f1;
+  --color-surface: #ffffff;
+  --color-line: #e1ded5;
+  --color-line-strong: #c9c5b9;
+  --color-muted: #55616f;
+  --color-amber: #96520a;
+  --color-amber-soft: #fbefdc;
+  --color-danger: #b42318;
+  --color-danger-soft: #fceae8;
+  --color-success: #17603b;
+  --color-success-soft: #e5f3ea;
+  --font-sans: 'Source Sans 3 Variable', system-ui, sans-serif;
+  --font-display: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(11 31 51 / 0.05);
+  --shadow-pop: 0 18px 48px -16px rgb(11 31 51 / 0.3);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-teal);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role='menuitem'],
+  select,
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply bg-surface border-line shadow-card rounded-lg border;
+  }
+  .control {
+    @apply border-line-strong bg-surface text-ink w-full rounded-md border px-3 py-2.5 transition-colors;
+  }
+  .control:hover:not(:disabled) {
+    border-color: var(--color-muted);
+  }
+  .control[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+  .eyebrow {
+    @apply text-muted text-sm font-semibold;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Large display figures keep natural spacing; fixed widths would gap ":" and "." */
+  .tnum.font-display {
+    font-variant-numeric: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

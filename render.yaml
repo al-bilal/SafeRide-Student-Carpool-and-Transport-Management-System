@@ -1,0 +1,33 @@
+# Render Blueprint: one free web service that serves the API and the built web app.
+# Setup steps: README.md, "Deploying to Render". No secrets belong in this file.
+#
+# A free service has NO persistent disk. SafeRide keeps its records in JSON files, so
+# every account, ride and booking is ERASED when the service restarts, redeploys or
+# sleeps after 15 idle minutes. Demo data is recreated at each start.
+# To keep records, see README.md, "Keeping records permanently".
+
+services:
+  - type: web
+    name: saferide
+    runtime: python
+    plan: free
+    region: singapore # cannot be changed after creation
+    branch: main
+    buildCommand: pip install -c backend/constraints.txt -e ./backend && npm --prefix frontend ci --include=dev && npm --prefix frontend run build
+    startCommand: python -m saferide.main --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off" # deploy by hand from the dashboard
+    envVars:
+      - key: SAFERIDE_ENV
+        value: production
+      - key: SAFERIDE_TEMPORARY_STORAGE
+        value: "true" # accepts that records are lost on every restart
+      - key: SAFERIDE_DATA_DIR
+        value: /tmp/saferide-data
+      # Typed into the dashboard. Demo accounts get this password; keep it private.
+      - key: SAFERIDE_SEED_PASSWORD
+        sync: false
+      - key: SAFERIDE_TIMEZONE
+        value: Asia/Karachi # ride times are Lahore wall-clock time
+      - key: NODE_VERSION
+        value: "24.18.1"

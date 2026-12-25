@@ -221,3 +221,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# SafeRide
+# The Python template above ignores "lib/" everywhere; keep frontend sources tracked.
+!frontend/src/lib/
+node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+*.tsbuildinfo
+# Application data (user records) is never committed
+data/*
+!data/.gitkeep
+.e2e-data/
+.env
+.env.*
+!.env.example
